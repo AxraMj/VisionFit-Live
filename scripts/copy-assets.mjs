@@ -1,0 +1,11 @@
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { resolve, relative, isAbsolute } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const target=resolve(root,'mobile/android/app/src/main/assets/web');
+const within=relative(root,target);
+if(within.startsWith('..')||isAbsolute(within)||within.length===0)throw new Error('Generated asset target must stay inside the project.');
+await rm(target,{recursive:true,force:true});
+await mkdir(target,{recursive:true});
+await cp(new URL('../dist/',import.meta.url),target,{recursive:true});
+console.log('Web UI and bundled pose assets copied to Fire OS assets.');

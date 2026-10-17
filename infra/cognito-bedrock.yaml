@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: VisionFit restricted-network prototype using Cognito classic guest credentials for exact Bedrock resources
+Parameters:
+  AllowedBedrockResourceArns:
+    Type: CommaDelimitedList
+    Description: Exact model/profile ARNs. For cross-region inference include the profile and destination model ARNs. Do not use a wildcard.
+    AllowedPattern: '^arn:aws(?:-cn|-us-gov)?:bedrock:[a-z]{2}(?:-[a-z]+)+-[0-9]:([0-9]{12}:((application-)?inference-profile)/[A-Za-z0-9._:-]+|:foundation-model/[A-Za-z0-9._:-]+)$'
+    ConstraintDescription: Supply exact Bedrock foundation-model or inference-profile ARNs without wildcards.
+  PrototypeClientIpv4Cidr:
+    Type: String
+    Description: Public outbound IPv4 address of the trusted test network, followed by /32. Not the emulator or LAN address. No unrestricted guest deployment.
+    AllowedPattern: '^(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}/32$'
+    ConstraintDescription: Supply one trusted public IPv4 address with /32, never 0.0.0.0/0.
+Resources:
+  IdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      IdentityPoolName: VisionFitLivePrototype
+      AllowUnauthenticatedIdentities: true
+      AllowClassicFlow: true
+  GuestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: cognito-identity.amazonaws.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref IdentityPool
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr: unauthenticated
+              IpAddress:
+                aws:SourceIp: !Ref PrototypeClientIpv4Cidr
+      Policies:
+        - PolicyName: InvokeSelectedCoachingModels
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Ref AllowedBedrockResourceArns
+                Condition:
+                  IpAddress:
+                    aws:SourceIp: !Ref PrototypeClientIpv4Cidr
+Outputs:
+  IdentityPoolId:
+    Value: !Ref IdentityPool
+  GuestRoleArn:
+    Value: !GetAtt GuestRole.Arn

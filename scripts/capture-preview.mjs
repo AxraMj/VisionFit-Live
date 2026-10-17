@@ -1,0 +1,7 @@
+import { chromium } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1440,height:1000}});
+await page.goto('http://127.0.0.1:5173');await page.getByRole('heading',{name:'Your movement, understood.'}).waitFor();await page.screenshot({path:'docs/preview.png',fullPage:true});
+await page.setViewportSize({width:1920,height:1080});await page.evaluate(()=>document.documentElement.classList.add('native-tv'));await page.screenshot({path:'docs/preview-tv-layout.png',fullPage:true});
+await mkdir('mobile/android/app/src/main/res/drawable-nodpi',{recursive:true});await page.setViewportSize({width:320,height:180});
+await page.setContent('<html><body style="margin:0;background:#142019;display:flex;flex-direction:column;align-items:center;justify-content:center;width:320px;height:180px;color:#e9eddf;font-family:Arial,sans-serif"><svg width="70" height="56" viewBox="0 0 108 108"><path fill="none" stroke="#B7EF78" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M20 54H35L44 31L59 78L70 54H88"/></svg><div style="font-size:30px;font-weight:600;letter-spacing:-1px">visionfit <span style="font-size:10px;letter-spacing:2px;color:#b7ef78">LIVE</span></div><div style="font-size:8px;letter-spacing:2px;color:#91a582;margin-top:14px">YOUR MOVEMENT, UNDERSTOOD</div></body></html>');await page.screenshot({path:'mobile/android/app/src/main/res/drawable-nodpi/visionfit_banner.png'});await browser.close();
